@@ -1157,6 +1157,9 @@
             `Please share current availability and wholesale price.`
           ].filter(Boolean).join('\n');
         }
+        if (payload.type === 'bulk_simple') {
+          return [`Hello ${biz},`, payload.message || 'I would like to discuss bulk electrical product requirements and wholesale pricing.', 'Please share current availability and quotation.'].join('\\n');
+        }
         if (payload.type === 'bulk' && payload.form) {
           const f = payload.form;
           return [
@@ -1782,109 +1785,33 @@
 
       wholesale() {
         const pre = state.enquiryPrefill || {};
+        const categories = state.categories || [];
+        const categoryLinks = categories.map(cat => `
+          <a href="#/products?category=${encodeURIComponent(cat.id)}" class="p-4 rounded-xl border border-slate-200 bg-white hover:border-electric hover:bg-blue-50/40 transition-colors">
+            <div class="font-display font-bold text-navy">${escapeHtml(cat.name)}</div>
+            <div class="text-xs text-slate-500 mt-1">${getCategoryProductCount(cat.id)} listed products</div>
+          </a>`).join('');
+        const message = pre.productName ? `I need bulk pricing for ${pre.productName}` : 'I would like to discuss bulk electrical product requirements and wholesale pricing.';
         return `
           <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 fade-in">
-            <div class="bg-navy text-white rounded-3xl p-8 sm:p-10 mb-8 relative overflow-hidden border border-slate-700/60">
+            <section class="bg-navy text-white rounded-3xl p-8 sm:p-10 mb-8 relative overflow-hidden">
               <div class="absolute inset-0 industrial-grid-bg opacity-60"></div>
-              <div class="relative max-w-2xl">
+              <div class="relative max-w-3xl">
                 <span class="inline-block px-3 py-1 rounded-full bg-electric/20 border border-electric/40 text-sky-300 text-xs font-bold uppercase tracking-wider mb-3">Wholesale &amp; B2B Supply</span>
-                <h1 class="font-display font-extrabold text-2xl sm:text-4xl">LOOKING FOR ELECTRICAL PRODUCTS IN BULK?</h1>
-                <p class="text-slate-300 mt-3 text-sm sm:text-base">Contact ${escapeHtml(state.settings.businessName)} for product availability and wholesale enquiries.</p>
+                <h1 class="font-display font-extrabold text-3xl sm:text-4xl">Electrical supply for business requirements.</h1>
+                <p class="text-slate-300 mt-3 text-sm sm:text-base">Explore product categories, then contact SOURYA ELECTRONICS directly on WhatsApp for current availability, quantity and wholesale pricing.</p>
+                <button onclick="WhatsAppService.trigger({type:'bulk_simple',message:'${escapeHtml(message)}'})" class="mt-6 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm inline-flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Discuss Bulk Requirement on WhatsApp</button>
               </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div class="lg:col-span-8 bg-white rounded-2xl metallic-border p-6 sm:p-8">
-                <h2 class="font-display font-bold text-xl text-navy mb-1">Wholesale Enquiry Form</h2>
-                <p class="text-xs text-slate-500 mb-6">Fields marked with * are required.</p>
-
-                <form id="wholesale-form" onsubmit="handleWholesaleSubmit(event)" class="space-y-4">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Name *</label>
-                      <input name="customerName" type="text" required placeholder="Your full name" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Company / Business Name</label>
-                      <input name="companyName" type="text" placeholder="Contractor / Company name" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric" />
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
-                      <input name="mobile" type="tel" required placeholder="10-digit mobile number" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Email (Optional)</label>
-                      <input name="email" type="email" placeholder="business@example.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-electric" />
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Product Category *</label>
-                      <select name="category" required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white">
-                        <option value="">Select Category</option>
-                        ${state.categories.map(c => `<option value="${escapeHtml(c.name)}" ${pre.category === c.name ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
-                      </select>
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Product Name *</label>
-                      <input name="productName" type="text" required value="${escapeHtml(pre.productName || '')}" placeholder="e.g. 63A 3-Pole MCCB, 32A MCB" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Brand Preference</label>
-                      <input name="brandPreference" type="text" value="${escapeHtml(pre.brandPreference || '')}" placeholder="Any specific brand or multi-brand" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Required Quantity *</label>
-                      <input name="quantity" type="text" required placeholder="e.g. 50 pcs / 200 meters" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Additional Requirements</label>
-                    <textarea name="requirements" rows="3" placeholder="Specify condition preference (Used / Refurbished / New), ampere rating, pole configuration..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"></textarea>
-                  </div>
-
-                  <div id="wholesale-status-box" class="hidden p-4 rounded-xl text-sm"></div>
-
-                  <div class="flex flex-wrap gap-3 pt-2">
-                    <button type="submit" id="wholesale-submit-btn" class="px-6 py-3 rounded-xl btn-primary font-semibold text-sm inline-flex items-center gap-2">
-                      <i data-lucide="send" class="w-4 h-4"></i> SUBMIT ENQUIRY
-                    </button>
-                    <button type="button" onclick="sendWholesaleFormViaWhatsApp()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors">
-                      <i data-lucide="message-circle" class="w-4 h-4"></i> SEND VIA WHATSAPP
-                    </button>
-                  </div>
-                </form>
-              </div>
-
-              <div class="lg:col-span-4 space-y-5">
-                <div class="bg-white rounded-2xl metallic-border p-6">
-                  <h3 class="font-display font-bold text-navy text-base mb-3">Direct Wholesale Desk</h3>
-                  <div class="space-y-3 text-sm text-slate-600">
-                    <div class="flex items-start gap-2.5">
-                      <i data-lucide="map-pin" class="w-4 h-4 text-electric shrink-0 mt-0.5"></i>
-                      <span>${escapeHtml(state.settings.location)}</span>
-                    </div>
-                    ${(state.settings.phones || []).map(ph => `
-                      <div class="flex items-center gap-2.5">
-                        <i data-lucide="phone" class="w-4 h-4 text-electric shrink-0"></i>
-                        <a href="tel:+91${escapeHtml(ph.replace(/\D/g, ''))}" class="font-semibold text-navy hover:text-electric">+91 ${escapeHtml(ph)}</a>
-                      </div>
-                    `).join('')}
-                  </div>
-                </div>
-                <div class="bg-blue-50/70 rounded-2xl border border-blue-100 p-6 text-sm text-slate-700">
-                  <h3 class="font-display font-bold text-navy text-sm mb-2">Stock &amp; Condition Note</h3>
-                  <p class="leading-relaxed text-xs">We deal in Used / Second-hand, Refurbished, and New electrical products across multiple brands. Mention your preferred condition and ratings for faster quotes.</p>
-                </div>
-              </div>
+            </section>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${categoryLinks}</div>
+            <div class="mt-8 bg-white rounded-2xl metallic-border p-6 sm:p-8">
+              <h2 class="font-display font-bold text-xl text-navy">How wholesale enquiries work</h2>
+              <ol class="list-decimal pl-5 mt-3 space-y-2 text-sm text-slate-600">
+                <li>Browse the catalogue and identify the product or category.</li>
+                <li>Tap the WhatsApp button and review the pre-filled message.</li>
+                <li>Send the message to confirm current stock, pricing and supply details.</li>
+              </ol>
+              <p class="text-xs text-slate-500 mt-4">Prices and availability are confirmed directly; website listings should not be treated as live stock confirmation.</p>
             </div>
           </div>
         `;
@@ -1933,78 +1860,31 @@
 
       contact() {
         const s = state.settings;
+        const phones = (s.phones || []).map(ph => `
+          <a href="tel:+91${escapeHtml(ph.replace(/\\D/g, ''))}" class="flex items-center gap-3 p-3 rounded-xl border border-white/15 hover:bg-white/10 transition-colors">
+            <i data-lucide="phone" class="w-4 h-4 text-sky-300"></i><span class="font-semibold">+91 ${escapeHtml(ph)}</span>
+          </a>`).join('');
+        const mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.location || 'Dunlop, Kolkata, West Bengal, India');
         return `
-          <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 fade-in">
+          <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 fade-in">
             <div class="mb-8">
               <span class="text-xs font-bold uppercase tracking-wider text-electric">Get In Touch</span>
               <h1 class="font-display font-bold text-3xl text-navy mt-1">Contact ${escapeHtml(s.businessName)}</h1>
-              <p class="text-sm text-slate-600 mt-1">Reach out for electrical wholesale enquiries, current stock confirmation and bulk requirements.</p>
+              <p class="text-sm text-slate-600 mt-2">For product details, stock confirmation and wholesale requirements, contact the business directly.</p>
             </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div class="lg:col-span-5">
-                <div class="bg-navy text-white rounded-2xl p-6 sm:p-8 space-y-6 border border-slate-700/60">
-                  <div>
-                    <h2 class="font-display font-bold text-xl">${escapeHtml(s.businessName)}</h2>
-                    <p class="text-xs text-sky-400 font-semibold uppercase tracking-wider mt-1">${escapeHtml(s.tagline)}</p>
-                  </div>
-                  <div class="space-y-4 text-sm">
-                    <div class="flex items-start gap-3">
-                      <div class="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0 text-sky-400"><i data-lucide="map-pin" class="w-4 h-4"></i></div>
-                      <div>
-                        <div class="text-xs text-slate-400 uppercase font-semibold">Location</div>
-                        <div class="text-white font-medium mt-0.5">${escapeHtml(s.location)}</div>
-                      </div>
-                    </div>
-                    <div class="flex items-start gap-3">
-                      <div class="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0 text-sky-400"><i data-lucide="phone" class="w-4 h-4"></i></div>
-                      <div>
-                        <div class="text-xs text-slate-400 uppercase font-semibold">Phone Numbers</div>
-                        <div class="space-y-1 mt-0.5">
-                          ${(s.phones || []).map(ph => `<div><a href="tel:+91${escapeHtml(ph.replace(/\D/g, ''))}" class="text-white font-semibold hover:text-sky-300">+91 ${escapeHtml(ph)}</a></div>`).join('')}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="pt-4 border-t border-white/10 grid grid-cols-2 gap-3">
-                    <button onclick="openCallModal()" class="py-2.5 px-4 rounded-xl btn-primary text-sm font-semibold inline-flex items-center justify-center gap-2">
-                      <i data-lucide="phone-call" class="w-4 h-4"></i> Call Now
-                    </button>
-                    <button onclick="WhatsAppService.trigger({ type: 'general' })" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2">
-                      <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="lg:col-span-7 bg-white rounded-2xl metallic-border p-6 sm:p-8">
-                <h2 class="font-display font-bold text-xl text-navy mb-1">Business Enquiry</h2>
-                <p class="text-xs text-slate-500 mb-5">Send us a quick message regarding electrical components or bulk orders.</p>
-                <form id="contact-form" onsubmit="handleContactSubmit(event)" class="space-y-4">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Your Name *</label>
-                      <input name="name" required type="text" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
-                    </div>
-                    <div>
-                      <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number *</label>
-                      <input name="mobile" required type="tel" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Subject / Product Requirement *</label>
-                    <input name="subject" required type="text" placeholder="e.g. MCB Wholesale Enquiry" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Message *</label>
-                    <textarea name="message" required rows="4" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl"></textarea>
-                  </div>
-                  <div id="contact-status" class="hidden p-3.5 rounded-xl text-sm"></div>
-                  <button type="submit" class="px-6 py-3 rounded-xl btn-primary text-sm font-semibold inline-flex items-center gap-2">
-                    <i data-lucide="send" class="w-4 h-4"></i> Send Enquiry
-                  </button>
-                </form>
-              </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <section class="bg-navy text-white rounded-2xl p-6 sm:p-8 space-y-5">
+                <div><div class="font-display font-bold text-xl">${escapeHtml(s.businessName)}</div><div class="text-xs text-sky-300 font-semibold uppercase tracking-wider mt-1">${escapeHtml(s.tagline)}</div></div>
+                <div class="flex gap-3"><i data-lucide="map-pin" class="w-5 h-5 text-sky-300 shrink-0"></i><div><div class="text-xs text-slate-400 uppercase font-semibold">Location</div><div class="mt-1">${escapeHtml(s.location)}</div><a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="inline-block mt-2 text-sky-300 text-sm underline">View on Google Maps</a></div></div>
+                <div><div class="text-xs text-slate-400 uppercase font-semibold mb-2">Phone</div><div class="space-y-2">${phones}</div></div>
+              </section>
+              <section class="bg-white rounded-2xl metallic-border p-6 sm:p-8 flex flex-col justify-center">
+                <i data-lucide="message-circle" class="w-9 h-9 text-emerald-600 mb-3"></i>
+                <h2 class="font-display font-bold text-xl text-navy">Continue on WhatsApp</h2>
+                <p class="text-sm text-slate-600 mt-2">No website enquiry form. Tap below to open WhatsApp with a ready-to-send business message. You can edit it before sending.</p>
+                <button onclick="WhatsAppService.trigger({type:'general'})" class="mt-5 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm inline-flex items-center justify-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Chat on WhatsApp</button>
+                <button onclick="openCallModal()" class="mt-3 px-5 py-3 rounded-xl btn-primary font-semibold text-sm inline-flex items-center justify-center gap-2"><i data-lucide="phone-call" class="w-4 h-4"></i> Call Business</button>
+              </section>
             </div>
           </div>
         `;
@@ -2155,65 +2035,9 @@
       return data;
     }
 
-    async function handleWholesaleSubmit(e) {
+    function handleWholesaleSubmit(e) {
       e.preventDefault();
-      const data = readWholesaleForm();
-      if (!data) return;
-      const btn = document.getElementById('wholesale-submit-btn');
-      const statusBox = document.getElementById('wholesale-status-box');
-      btn.disabled = true;
-      btn.textContent = 'Submitting...';
-
-      try {
-        if (state.mode === 'live' && state.supabase) {
-          const { error } = await state.supabase.from('enquiries').insert([{
-            customer_name: data.customerName,
-            company_name: data.companyName,
-            mobile: data.mobile,
-            email: data.email,
-            category: data.category,
-            product_name: data.productName,
-            brand_preference: data.brandPreference,
-            quantity: data.quantity,
-            requirements: data.requirements,
-            status: 'New'
-          }]);
-          if (error) throw error;
-          statusBox.className = 'p-4 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
-          statusBox.innerHTML = `<strong>Enquiry Submitted Successfully!</strong> Your wholesale request has been saved to our database.`;
-          showToast('Wholesale enquiry saved!', 'success');
-        } else {
-          state.enquiries.unshift({
-            id: 'demo-enq-' + Date.now(),
-            customer_name: data.customerName,
-            company_name: data.companyName,
-            mobile: data.mobile,
-            email: data.email,
-            category: data.category,
-            product_name: data.productName,
-            brand_preference: data.brandPreference,
-            quantity: data.quantity,
-            requirements: data.requirements,
-            status: 'New',
-            created_at: new Date().toISOString()
-          });
-          DataService.saveDemoStore();
-          statusBox.className = 'p-4 rounded-xl text-sm bg-amber-50 border border-amber-200 text-amber-900';
-          statusBox.innerHTML = `<strong>Recorded in Demo Mode:</strong> Saved in this browser's local Demo Admin only. Click <strong>Send via WhatsApp</strong> to contact SOURYA ELECTRONICS directly.`;
-          showToast('Recorded in Demo Mode.', 'warning');
-        }
-        statusBox.classList.remove('hidden');
-        state.enquiryPrefill = null;
-      } catch (err) {
-        statusBox.className = 'p-4 rounded-xl text-sm bg-rose-50 border border-rose-200 text-rose-900';
-        statusBox.innerHTML = `<strong>Submission Failed:</strong> ${escapeHtml(err.message)}. Please use <strong>Send via WhatsApp</strong>.`;
-        statusBox.classList.remove('hidden');
-        showToast('Failed to save enquiry.', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<i data-lucide="send" class="w-4 h-4"></i> SUBMIT ENQUIRY`;
-        if (window.lucide) lucide.createIcons();
-      }
+      sendWholesaleFormViaWhatsApp();
     }
 
     function sendWholesaleFormViaWhatsApp() {
@@ -2221,45 +2045,9 @@
       if (data) WhatsAppService.trigger({ type: 'bulk', form: data });
     }
 
-    async function handleContactSubmit(e) {
+    function handleContactSubmit(e) {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const name = (fd.get('name') || '').trim();
-      const mobile = (fd.get('mobile') || '').trim();
-      const subject = (fd.get('subject') || '').trim();
-      const message = (fd.get('message') || '').trim();
-
-      if (mobile.replace(/\D/g, '').length < 10) {
-        showToast('Please enter a valid 10-digit mobile number.', 'error');
-        return;
-      }
-      const statusEl = document.getElementById('contact-status');
-      try {
-        if (state.mode === 'live' && state.supabase) {
-          const { error } = await state.supabase.from('enquiries').insert([{
-            customer_name: name, mobile, category: 'General Contact', product_name: subject, quantity: 'N/A', requirements: message, status: 'New'
-          }]);
-          if (error) throw error;
-          statusEl.className = 'p-3.5 rounded-xl text-sm bg-emerald-50 border border-emerald-200 text-emerald-900';
-          statusEl.textContent = 'Thank you! Your message has been saved to our database.';
-          showToast('Message sent!', 'success');
-          e.target.reset();
-        } else {
-          state.enquiries.unshift({
-            id: 'demo-msg-' + Date.now(), customer_name: name, mobile, category: 'General Contact', product_name: subject, quantity: 'N/A', requirements: message, status: 'New', created_at: new Date().toISOString()
-          });
-          DataService.saveDemoStore();
-          statusEl.className = 'p-3.5 rounded-xl text-sm bg-amber-50 border border-amber-200 text-amber-900';
-          statusEl.textContent = 'Recorded in Demo Mode (local browser only). Use WhatsApp or Call Now to reach SOURYA ELECTRONICS directly.';
-          showToast('Recorded in Demo Mode.', 'warning');
-          e.target.reset();
-        }
-        statusEl.classList.remove('hidden');
-      } catch (err) {
-        statusEl.className = 'p-3.5 rounded-xl text-sm bg-rose-50 border border-rose-200 text-rose-900';
-        statusEl.textContent = `Could not submit message: ${err.message}`;
-        statusEl.classList.remove('hidden');
-      }
+      WhatsAppService.trigger({ type: 'general' });
     }
 
     /**
